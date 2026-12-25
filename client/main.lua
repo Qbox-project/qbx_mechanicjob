@@ -548,6 +548,12 @@ RegisterNetEvent('QBCore:Client:SetDuty', updateJobActions)
 
 RegisterNetEvent('qb-vehicletuning:client:SetAttachedVehicle', function(netId, key)
     sharedConfig.plates[key].AttachedVehicle = netId
+
+    local zone, job = plateZones[key], QBX.PlayerData.job
+    if zone and job?.onduty and job.type == 'mechanic' and zone:contains(GetEntityCoords(cache.ped)) then
+        lib.hideTextUI()
+        zone:onEnter()
+    end
 end)
 
 RegisterNetEvent('qbx_mechanicjob:client:repairVehicle', function(netId, part)
