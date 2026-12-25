@@ -225,10 +225,12 @@ RegisterNetEvent('qb-vehicletuning:server:SetAttachedVehicle', function(k, isAtt
         setAttachedVehicle(k, netId)
     elseif plate.AttachedVehicle then
         local vehicle = NetworkGetEntityFromNetworkId(plate.AttachedVehicle)
-        if DoesEntityExist(vehicle) and #(GetEntityCoords(vehicle) - coords.xyz) < 5.0 then
+        if DoesEntityExist(vehicle) then
             FreezeEntityPosition(vehicle, false)
-            SetEntityCoords(vehicle, coords.x, coords.y, coords.z, false, false, false, false)
-            SetEntityHeading(vehicle, coords.w)
+            if #(GetEntityCoords(vehicle) - coords.xyz) < 5.0 then
+                SetEntityCoords(vehicle, coords.x, coords.y, coords.z, false, false, false, false)
+                SetEntityHeading(vehicle, coords.w)
+            end
         end
         setAttachedVehicle(k, false)
     end
