@@ -168,9 +168,14 @@ local function registerStashTarget()
     end
 end
 
+---@return boolean?
+local function isDrivingJobVehicle()
+    local plate = cache.seat == -1 and qbx.getVehiclePlate(cache.vehicle)
+    return plate and plate:match('^MECH%d%d%d%d$') ~= nil
+end
+
 local function registerGarageZone()
     local coords = sharedConfig.locations.vehicle
-    local veh = cache.vehicle
 
     lib.zones.box({
         coords = coords.xyz,
@@ -180,10 +185,10 @@ local function registerGarageZone()
         inside = function()
             if QBX.PlayerData.job.onduty and QBX.PlayerData.job.type == 'mechanic' then
                 if IsControlJustPressed(0, 38) then
-                    if veh then
-                        DeleteVehicle(veh)
+                    if isDrivingJobVehicle() then
+                        qbx.deleteVehicle(cache.vehicle)
                         lib.hideTextUI()
-                    else
+                    elseif not cache.vehicle then
                         lib.showContext('mechanicVehicles')
                         lib.hideTextUI()
                     end
@@ -193,10 +198,9 @@ local function registerGarageZone()
         end,
         onEnter = function()
             if QBX.PlayerData.job.onduty and QBX.PlayerData.job.type == 'mechanic' then
-                local inVehicle = cache.vehicle
-                if inVehicle then
+                if isDrivingJobVehicle() then
                     lib.showTextUI(locale('labels.h_vehicle'), {position = 'left-center'})
-                else
+                elseif not cache.vehicle then
                     lib.showTextUI(locale('labels.g_vehicle'), {position = 'left-center'})
                 end
             end
