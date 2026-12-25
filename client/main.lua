@@ -221,7 +221,6 @@ end
 local function registerVehiclePlateZone(id, plate)
     local coords = plate.coords
     local boxData = plate.boxData
-    closestPlate = id
 
     local plateZone = lib.zones.box({
         coords = coords.xyz,
@@ -234,6 +233,7 @@ local function registerVehiclePlateZone(id, plate)
                 if plate.AttachedVehicle then
                     if IsControlJustPressed(0, 38) then
                         lib.hideTextUI()
+                        closestPlate = id
                         lib.showContext('lift')
                     end
                 elseif IsControlJustPressed(0, 38) and veh then
