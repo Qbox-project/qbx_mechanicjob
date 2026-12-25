@@ -248,7 +248,7 @@ local function registerVehiclePlateZone(id, plate)
         rotation = boxData.heading,
         debug = boxData.debugPoly,
         inside = function()
-            if QBX.PlayerData.job.onduty and QBX.PlayerData.job.type == 'mechanic' then
+            if QBX.PlayerData.job?.onduty and QBX.PlayerData.job.type == 'mechanic' then
                 local veh = cache.vehicle
                 if plate.AttachedVehicle then
                     if IsControlJustPressed(0, 38) then
@@ -269,7 +269,7 @@ local function registerVehiclePlateZone(id, plate)
             end
         end,
         onEnter = function()
-            if not QBX.PlayerData.job.onduty or QBX.PlayerData.job.type ~= 'mechanic' then
+            if not QBX.PlayerData.job?.onduty or QBX.PlayerData.job.type ~= 'mechanic' then
                 return
             end
 
@@ -285,6 +285,11 @@ local function registerVehiclePlateZone(id, plate)
     })
 
     plateZones[id] = plateZone
+end
+
+local function resetClosestVehiclePlate()
+    destroyVehiclePlateZone(closestPlate)
+    registerVehiclePlateZone(closestPlate, sharedConfig.plates[closestPlate])
 end
 
 local function setVehiclePlateZones()
@@ -335,6 +340,7 @@ local function detachVehicle()
 end
 
 local function checkStatus()
+    resetClosestVehiclePlate()
     local veh = getAttachedVehicle()
     if not veh then return end
 
@@ -389,6 +395,7 @@ local function openPartMenu(data)
             description = locale('parts_menu.repair_op', exports.ox_inventory:Items()[sharedConfig.repairCostAmount[part].item].label, sharedConfig.repairCostAmount[part].costs),
             onSelect = function()
                 repairPart(part)
+                if not lib.getOpenContextMenu() then resetClosestVehiclePlate() end
             end,
         },
     }
@@ -398,6 +405,7 @@ local function openPartMenu(data)
         title = locale('parts_menu.menu_header'),
         options = options,
         menu = 'vehicleStatus',
+        onExit = resetClosestVehiclePlate,
     })
 
     lib.showContext('part')
@@ -406,7 +414,7 @@ end
 function OpenVehicleStatusMenu()
     local veh = getAttachedVehicle()
     local plate = veh and qbx.getVehiclePlate(veh)
-    if not VehicleStatus[plate] then return end
+    if not VehicleStatus[plate] then return resetClosestVehiclePlate() end
 
     local options = {}
 
@@ -445,14 +453,10 @@ function OpenVehicleStatusMenu()
         id = 'vehicleStatus',
         title = locale('labels.status'),
         options = options,
+        onExit = resetClosestVehiclePlate,
     })
 
     lib.showContext('vehicleStatus')
-end
-
-local function resetClosestVehiclePlate()
-    destroyVehiclePlateZone(closestPlate)
-    registerVehiclePlateZone(closestPlate, sharedConfig.plates[closestPlate])
 end
 
 local function spawnListVehicle(model)
