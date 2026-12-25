@@ -76,6 +76,13 @@ local function isMechanicNear(source, coords)
     return job?.type == 'mechanic' and job.onduty and #(GetEntityCoords(GetPlayerPed(source)) - coords.xyz) <= 20.0
 end
 
+---@param k integer
+---@param netId integer | false
+local function setAttachedVehicle(k, netId)
+    sharedConfig.plates[k].AttachedVehicle = netId
+    TriggerClientEvent('qb-vehicletuning:client:SetAttachedVehicle', -1, netId, k)
+end
+
 local function isAuthorized(citizenId)
     for i = 1, #config.authorizedIds do
         if config.authorizedIds[i] == citizenId then
@@ -192,12 +199,45 @@ RegisterNetEvent('vehiclemod:server:saveStatus', function(plate) -- Used in old 
     MySQL.update.await('UPDATE player_vehicles SET status = ? WHERE plate = ?', { json.encode(vehicleStatus[plate]), plate })
 end)
 
-RegisterNetEvent('qb-vehicletuning:server:SetAttachedVehicle', function(k, veh)
+RegisterNetEvent('qb-vehicletuning:server:SetAttachedVehicle', function(k, isAttached)
     local plate = sharedConfig.plates[k]
-    if not plate or (veh and math.type(veh) ~= 'integer') or not isMechanicNear(source, plate.coords) then return end
+    if not plate or not isMechanicNear(source, plate.coords) then return end
 
-    plate.AttachedVehicle = veh
-    TriggerClientEvent('qb-vehicletuning:client:SetAttachedVehicle', -1, veh, k)
+    local coords = plate.coords
+    if isAttached then
+        local vehicle = GetVehiclePedIsIn(GetPlayerPed(source), false)
+        if vehicle == 0 or plate.AttachedVehicle then return end
+
+        SetEntityCoords(vehicle, coords.x, coords.y, coords.z, false, false, false, false)
+        SetEntityHeading(vehicle, coords.w)
+        FreezeEntityPosition(vehicle, true)
+        setAttachedVehicle(k, NetworkGetNetworkIdFromEntity(vehicle))
+    elseif plate.AttachedVehicle then
+        local vehicle = NetworkGetEntityFromNetworkId(plate.AttachedVehicle)
+        if DoesEntityExist(vehicle) and #(GetEntityCoords(vehicle) - coords.xyz) < 5.0 then
+            FreezeEntityPosition(vehicle, false)
+            SetEntityCoords(vehicle, coords.x, coords.y, coords.z, false, false, false, false)
+            SetEntityHeading(vehicle, coords.w)
+        end
+        setAttachedVehicle(k, false)
+    end
+end)
+
+RegisterNetEvent('qbx_mechanicjob:server:repairVehicle', function(k, part)
+    local plate = sharedConfig.plates[k]
+    if not plate?.AttachedVehicle or not isMechanicNear(source, plate.coords) then return end
+
+    local vehicle = NetworkGetEntityFromNetworkId(plate.AttachedVehicle)
+    TriggerClientEvent('qbx_mechanicjob:client:repairVehicle', NetworkGetEntityOwner(vehicle), plate.AttachedVehicle, part)
+end)
+
+AddEventHandler('entityRemoved', function(entity)
+    local netId = NetworkGetNetworkIdFromEntity(entity)
+    for i = 1, #sharedConfig.plates do
+        if sharedConfig.plates[i].AttachedVehicle == netId then
+            setAttachedVehicle(i, false)
+        end
+    end
 end)
 
 -- Commands

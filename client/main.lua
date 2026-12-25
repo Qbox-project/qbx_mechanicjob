@@ -213,6 +213,20 @@ end
 
 local closestPlate = nil
 
+---@return integer?
+local function getAttachedVehicle()
+    local netId = sharedConfig.plates[closestPlate].AttachedVehicle
+    return netId and NetworkDoesEntityExistWithNetworkId(netId) and NetToVeh(netId) or nil
+end
+
+local function loadVehicleStatus()
+    local veh = getAttachedVehicle()
+    local plate = veh and qbx.getVehiclePlate(veh)
+    if not plate or VehicleStatus[plate] then return end
+
+    TriggerServerEvent('vehiclemod:server:setupVehicleStatus', plate, GetVehicleEngineHealth(veh), GetVehicleBodyHealth(veh))
+end
+
 local function destroyVehiclePlateZone(id)
     if not plateZones[id] then
         return
@@ -238,18 +252,15 @@ local function registerVehiclePlateZone(id, plate)
                     if IsControlJustPressed(0, 38) then
                         lib.hideTextUI()
                         closestPlate = id
+                        loadVehicleStatus()
                         lib.showContext('lift')
                     end
                 elseif IsControlJustPressed(0, 38) and veh then
                     DoScreenFadeOut(150)
                     Wait(150)
-                    plate.AttachedVehicle = veh
-                    SetEntityCoords(veh, coords.x, coords.y, coords.z, false, false, false, false)
-                    SetEntityHeading(veh, coords.w)
-                    FreezeEntityPosition(veh, true)
+                    TriggerServerEvent('qb-vehicletuning:server:SetAttachedVehicle', id, true)
                     Wait(500)
                     DoScreenFadeIn(150)
-                    TriggerServerEvent('qb-vehicletuning:server:SetAttachedVehicle', id, veh)
                     destroyVehiclePlateZone(id)
                     registerVehiclePlateZone(id, plate)
                 end
@@ -305,29 +316,33 @@ local function sendStatusMessage(statusList)
 end
 
 local function detachVehicle()
+    local plate = sharedConfig.plates[closestPlate]
+    local veh = getAttachedVehicle()
     DoScreenFadeOut(150)
     Wait(150)
-    local plate = sharedConfig.plates[closestPlate]
-    FreezeEntityPosition(plate.AttachedVehicle, false)
-    SetEntityCoords(plate.AttachedVehicle, plate.coords.x, plate.coords.y, plate.coords.z, false, false, false, false)
-    SetEntityHeading(plate.AttachedVehicle, plate.coords.w)
-    TaskWarpPedIntoVehicle(cache.ped, plate.AttachedVehicle, -1)
-    Wait(500)
-    DoScreenFadeIn(250)
-
-    plate.AttachedVehicle = nil
     TriggerServerEvent('qb-vehicletuning:server:SetAttachedVehicle', closestPlate, false)
+    Wait(250)
+    if veh and #(GetEntityCoords(veh) - plate.coords.xyz) < 5.0 then
+        TaskWarpPedIntoVehicle(cache.ped, veh, -1)
+    end
+    Wait(250)
+    DoScreenFadeIn(250)
 
     destroyVehiclePlateZone(closestPlate)
     registerVehiclePlateZone(closestPlate, plate)
 end
 
 local function checkStatus()
-    local plate = qbx.getVehiclePlate(sharedConfig.plates[closestPlate].AttachedVehicle)
-    sendStatusMessage(VehicleStatus[plate])
+    local veh = getAttachedVehicle()
+    if not veh then return end
+
+    sendStatusMessage(VehicleStatus[qbx.getVehiclePlate(veh)])
 end
 
 local function repairPart(part)
+    local veh = getAttachedVehicle()
+    if not veh then return end
+
     local hasEnough = lib.callback.await('qbx_mechanicjob:server:checkForItems', false, part)
     if not hasEnough then
         local itemName = sharedConfig.repairCostAmount[part].item
@@ -346,26 +361,12 @@ local function repairPart(part)
             combat = true,
             mouse = false,
         }
-    }) then
+    }) and getAttachedVehicle() == veh then
         exports.scully_emotemenu:cancelEmote()
-        local veh = sharedConfig.plates[closestPlate].AttachedVehicle
-        local plate = qbx.getVehiclePlate(veh)
-        if part == "engine" then
-            SetVehicleEngineHealth(veh, sharedConfig.maxStatusValues[part])
-            TriggerServerEvent("vehiclemod:server:updatePart", plate, "engine", sharedConfig.maxStatusValues[part])
-        elseif part == "body" then
-            local enhealth = GetVehicleEngineHealth(veh)
-            local realFuel = GetVehicleFuelLevel(veh)
-            SetVehicleBodyHealth(veh, sharedConfig.maxStatusValues[part])
-            TriggerServerEvent("vehiclemod:server:updatePart", plate, "body", sharedConfig.maxStatusValues[part])
-            SetVehicleFixed(veh)
-            SetVehicleEngineHealth(veh, enhealth)
-            if GetVehicleFuelLevel(veh) ~= realFuel then
-                SetVehicleFuelLevel(veh, realFuel)
-            end
-        else
-            TriggerServerEvent("vehiclemod:server:updatePart", plate, part, sharedConfig.maxStatusValues[part])
+        if part == "engine" or part == "body" then
+            TriggerServerEvent('qbx_mechanicjob:server:repairVehicle', closestPlate, part)
         end
+        TriggerServerEvent("vehiclemod:server:updatePart", qbx.getVehiclePlate(veh), part, sharedConfig.maxStatusValues[part])
         exports.qbx_core:Notify(locale('notifications.partrep', config.partLabels[part]))
         Wait(250)
         OpenVehicleStatusMenu()
@@ -399,7 +400,8 @@ local function openPartMenu(data)
 end
 
 function OpenVehicleStatusMenu()
-    local plate = qbx.getVehiclePlate(sharedConfig.plates[closestPlate].AttachedVehicle)
+    local veh = getAttachedVehicle()
+    local plate = veh and qbx.getVehiclePlate(veh)
     if not VehicleStatus[plate] then return end
 
     local options = {}
@@ -544,8 +546,26 @@ RegisterNetEvent('QBCore:Client:OnJobUpdate', updateJobActions)
 
 RegisterNetEvent('QBCore:Client:SetDuty', updateJobActions)
 
-RegisterNetEvent('qb-vehicletuning:client:SetAttachedVehicle', function(veh, key)
-    sharedConfig.plates[key].AttachedVehicle = veh
+RegisterNetEvent('qb-vehicletuning:client:SetAttachedVehicle', function(netId, key)
+    sharedConfig.plates[key].AttachedVehicle = netId
+end)
+
+RegisterNetEvent('qbx_mechanicjob:client:repairVehicle', function(netId, part)
+    if not NetworkDoesEntityExistWithNetworkId(netId) then return end
+
+    local veh = NetToVeh(netId)
+    if part == "engine" then
+        SetVehicleEngineHealth(veh, sharedConfig.maxStatusValues[part])
+    elseif part == "body" then
+        local enhealth = GetVehicleEngineHealth(veh)
+        local realFuel = GetVehicleFuelLevel(veh)
+        SetVehicleBodyHealth(veh, sharedConfig.maxStatusValues[part])
+        SetVehicleFixed(veh)
+        SetVehicleEngineHealth(veh, enhealth)
+        if GetVehicleFuelLevel(veh) ~= realFuel then
+            SetVehicleFuelLevel(veh, realFuel)
+        end
+    end
 end)
 
 RegisterNetEvent('vehiclemod:client:setVehicleStatus', function(plate, status)
