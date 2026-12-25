@@ -164,20 +164,17 @@ RegisterNetEvent('qb-vehicletuning:server:LoadStatus', function(status, plate) -
     TriggerClientEvent("vehiclemod:client:setVehicleStatus", -1, plate, vehicleStatus[plate])
 end)
 
-RegisterNetEvent('vehiclemod:server:updatePart', function(plate, part, level)
+local function setPartLevel(plate, part, level)
     if not vehicleStatus[plate] or not isPartLevel(part, level) then return end
 
     local maxLevel = (part == "engine" or part == "body") and 1000 or 100
     vehicleStatus[plate][part] = level < 0 and 0 or level > maxLevel and maxLevel or level
     TriggerClientEvent("vehiclemod:client:setVehicleStatus", -1, plate, vehicleStatus[plate])
-end)
+end
 
-RegisterNetEvent('qb-vehicletuning:server:SetPartLevel', function(plate, part, level)
-    if not vehicleStatus[plate] or not isPartLevel(part, level) then return end
+RegisterNetEvent('vehiclemod:server:updatePart', setPartLevel)
 
-    vehicleStatus[plate][part] = level
-    TriggerClientEvent("vehiclemod:client:setVehicleStatus", -1, plate, vehicleStatus[plate])
-end)
+RegisterNetEvent('qb-vehicletuning:server:SetPartLevel', setPartLevel)
 
 RegisterNetEvent('vehiclemod:server:fixEverything', function(plate)
     if not vehicleStatus[plate] then return end
