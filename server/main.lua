@@ -192,7 +192,7 @@ RegisterNetEvent('vehiclemod:server:saveStatus', function(plate) -- Used in old 
 end)
 
 RegisterNetEvent('qb-vehicletuning:server:SetAttachedVehicle', function(k, veh)
-    if not sharedConfig.plates[k] or (veh and type(veh) ~= 'number') then return end
+    if not sharedConfig.plates[k] or (veh and math.type(veh) ~= 'integer') then return end
 
     sharedConfig.plates[k].AttachedVehicle = veh
     TriggerClientEvent('qb-vehicletuning:client:SetAttachedVehicle', -1, veh, k)
