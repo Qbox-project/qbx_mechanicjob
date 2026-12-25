@@ -84,6 +84,8 @@ lib.callback.register('qb-vehicletuning:server:GetDrivingDistances', function()
 end)
 
 lib.callback.register('qb-vehicletuning:server:IsVehicleOwned', function(_, plate)
+    if not isPlate(plate) then return end
+
     return MySQL.scalar.await('SELECT 1 from player_vehicles WHERE plate = ?', {plate})
 end)
 
