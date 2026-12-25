@@ -174,10 +174,12 @@ local function isDrivingJobVehicle()
     return plate and plate:match('^MECH%d%d%d%d$') ~= nil
 end
 
+local garageZone
+
 local function registerGarageZone()
     local coords = sharedConfig.locations.vehicle
 
-    lib.zones.box({
+    garageZone = lib.zones.box({
         coords = coords.xyz,
         size = vec3(15, 5, 6),
         rotation = 340.0,
@@ -659,6 +661,9 @@ local function registerVehicleListMenu()
         id = 'mechanicVehicles',
         title = locale('labels.vehicle_list'),
         options = options,
+        onExit = function()
+            if QBX.PlayerData.job and garageZone and garageZone:contains(GetEntityCoords(cache.ped)) then garageZone:onEnter() end
+        end,
     })
 end
 
