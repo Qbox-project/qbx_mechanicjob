@@ -14,7 +14,7 @@
         "g_vehicle": "[E] Obtener vehículo",
         "o_menu": "[E] Abrir menú",
         "work_v": "[E] Trabajar en el vehículo",
-        "progress_bar": "Repairing %s...",
+        "progress_bar": "Reparando %s...",
         "veh_status": "Estado del vehículo:",
         "job_blip": "Mecánico de LS Customs",
         "stash": "Almacén de mecánico",
@@ -51,7 +51,7 @@
     },
 
     "notifications": {
-        "not_enough": "You don't have enough %s (min. %sx)",
+        "not_enough": "No tienes suficiente %s (mín. %sx)",
         "not_have": "No tienes",
         "not_materials": "No hay suficientes materiales en el almacén",
         "rep_canceled": "Reparación cancelada",
