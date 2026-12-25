@@ -44,10 +44,10 @@
     },
 
     "nodamage_menu": {
-        "header": "No Damage",
-        "bh_menu": "Back Menu",
-        "bd_menu": "There Is No Damage To This Part!",
-        "c_menu": "⬅ Close Menu"
+        "header": "Fara daune",
+        "bh_menu": "Inapoi",
+        "bd_menu": "Aceasta piesa nu este avariata!",
+        "c_menu": "⬅ Inchide meniul"
     },
 
     "notifications": {
@@ -65,7 +65,7 @@
         "not_vehicle": "Nu esti intr-un vehicul",
         "progress_bar": "Se repara vehiculul...",
         "process_canceled": "Procesul a fost anulat",
-        "not_part": "Nu este un part valid",
+        "not_part": "Nu este o piesă validă",
         "partrep": "Piesa %s a fost reparata!"
     }
 }
