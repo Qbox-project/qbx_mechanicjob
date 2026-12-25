@@ -580,6 +580,7 @@ RegisterNetEvent('vehiclemod:client:fixEverything', function()
 
     if IsThisModelABicycle(GetEntityModel(veh)) or cache.seat ~= -1 then
         exports.qbx_core:Notify(locale('notifications.wrong_seat'), "error")
+        return
     end
 
     local plate = qbx.getVehiclePlate(veh)
