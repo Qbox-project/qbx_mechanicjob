@@ -14,13 +14,13 @@
         "g_vehicle": "[E] Foloseste vehicul",
         "o_menu": "[E] Deschide meniul",
         "work_v": "[E] Lucreaza la vehicul",
-        "progress_bar": "Repairing %s...",
+        "progress_bar": "Se repara: %s...",
         "veh_status": "Status vehicul:",
         "job_blip": "Mecanic auto",
-        "stash": "Mechanic Stash",
+        "stash": "Depozit mecanic",
         "status": "Status",
-        "vehicle_title": "Vehicle: %s",
-        "vehicle_list": "Vehicle List"
+        "vehicle_title": "Vehicul: %s",
+        "vehicle_list": "Lista vehicule"
     },
 
     "lift_menu": {
@@ -51,7 +51,7 @@
     },
 
     "notifications": {
-        "not_enough": "You don't have enough %s (min. %sx)",
+        "not_enough": "Nu ai suficient: %s (min. %sx)",
         "not_have": "Nu ai",
         "not_materials": "Nu ai suficiente materiale in depozit",
         "rep_canceled": "Reparare anulata",

@@ -14,7 +14,7 @@
         "g_vehicle": "[E] Získat Vozidlo",
         "o_menu": "[E] Otevřít Menu",
         "work_v": "[E] Pracovat na Vozidle",
-        "progress_bar": "Repairing %s...",
+        "progress_bar": "Opravuji: %s...",
         "veh_status": "Stav Vozidla:",
         "job_blip": "Autocare Mechanik",
         "stash": "Skříňka Mechanika",
@@ -51,7 +51,7 @@
     },
 
     "notifications": {
-        "not_enough": "You don't have enough %s (min. %sx)",
+        "not_enough": "Nemáte dostatek: %s (min. %sx)",
         "not_have": "Nemáte",
         "not_materials": "V trezoru není dostatek materiálů",
         "rep_canceled": "Oprava zrušena",
