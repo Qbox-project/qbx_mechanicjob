@@ -339,16 +339,16 @@ local function checkStatus()
     sendStatusMessage(VehicleStatus[qbx.getVehiclePlate(veh)])
 end
 
+local function notifyMissingItems(part)
+    local cost = sharedConfig.repairCostAmount[part]
+    exports.qbx_core:Notify(locale('notifications.not_enough', exports.ox_inventory:Items()[cost.item].label, cost.costs), 'error')
+end
+
 local function repairPart(part)
-    local veh = getAttachedVehicle()
+    local veh, plateId = getAttachedVehicle(), closestPlate
     if not veh then return end
 
-    local hasEnough = lib.callback.await('qbx_mechanicjob:server:checkForItems', false, part)
-    if not hasEnough then
-        local itemName = sharedConfig.repairCostAmount[part].item
-        local amountRequired = sharedConfig.repairCostAmount[part].costs
-        return exports.qbx_core:Notify(locale('notifications.not_enough', exports.ox_inventory:Items()[itemName].label, amountRequired), 'error')
-    end
+    if not lib.callback.await('qbx_mechanicjob:server:checkForItems', false, part) then return notifyMissingItems(part) end
 
     exports.scully_emotemenu:playEmoteByCommand('mechanic')
     if lib.progressBar({
@@ -363,8 +363,10 @@ local function repairPart(part)
         }
     }) and getAttachedVehicle() == veh then
         exports.scully_emotemenu:cancelEmote()
+        if not lib.callback.await('qbx_mechanicjob:server:takeItems', false, part) then return notifyMissingItems(part) end
+
         if part == "engine" or part == "body" then
-            TriggerServerEvent('qbx_mechanicjob:server:repairVehicle', closestPlate, part)
+            TriggerServerEvent('qbx_mechanicjob:server:repairVehicle', plateId, part)
         end
         TriggerServerEvent("vehiclemod:server:updatePart", qbx.getVehiclePlate(veh), part, sharedConfig.maxStatusValues[part])
         exports.qbx_core:Notify(locale('notifications.partrep', config.partLabels[part]))
