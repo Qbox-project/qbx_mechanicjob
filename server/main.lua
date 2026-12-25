@@ -68,6 +68,14 @@ local function getSavableVehicle(source, plate)
     return MySQL.single.await('SELECT plate, vehicle FROM player_vehicles WHERE plate IN (?, ?) AND (citizenid = ? OR ?) ORDER BY CHAR_LENGTH(plate)', {trimmedPlate, plate, citizenId or '', isInVehicle})
 end
 
+---@param source number
+---@param coords vector4
+---@return boolean
+local function isMechanicNear(source, coords)
+    local job = exports.qbx_core:GetPlayer(source)?.PlayerData.job
+    return job?.type == 'mechanic' and job.onduty and #(GetEntityCoords(GetPlayerPed(source)) - coords.xyz) <= 20.0
+end
+
 local function isAuthorized(citizenId)
     for i = 1, #config.authorizedIds do
         if config.authorizedIds[i] == citizenId then
@@ -94,17 +102,13 @@ lib.callback.register('qb-vehicletuning:server:GetAttachedVehicle', function()
 end)
 
 lib.callback.register('qbx_mechanicjob:server:spawnVehicle', function(source, vehicleName)
-    local job = exports.qbx_core:GetPlayer(source)?.PlayerData.job
-    if job?.type ~= 'mechanic' or not job.onduty or not clientConfig.vehicles[vehicleName] then return end
-
-    local ped = GetPlayerPed(source)
     local coords = sharedConfig.locations.vehicle
-    if #(GetEntityCoords(ped) - coords.xyz) > 20.0 then return end
+    if not clientConfig.vehicles[vehicleName] or not isMechanicNear(source, coords) then return end
 
     local netId = qbx.spawnVehicle({
         model = vehicleName,
         spawnSource = coords,
-        warp = ped
+        warp = GetPlayerPed(source)
     })
     return netId
 end)
@@ -192,9 +196,10 @@ RegisterNetEvent('vehiclemod:server:saveStatus', function(plate) -- Used in old 
 end)
 
 RegisterNetEvent('qb-vehicletuning:server:SetAttachedVehicle', function(k, veh)
-    if not sharedConfig.plates[k] or (veh and math.type(veh) ~= 'integer') then return end
+    local plate = sharedConfig.plates[k]
+    if not plate or (veh and math.type(veh) ~= 'integer') or not isMechanicNear(source, plate.coords) then return end
 
-    sharedConfig.plates[k].AttachedVehicle = veh
+    plate.AttachedVehicle = veh
     TriggerClientEvent('qb-vehicletuning:client:SetAttachedVehicle', -1, veh, k)
 end)
 
