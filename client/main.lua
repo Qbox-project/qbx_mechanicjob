@@ -229,7 +229,7 @@ local function registerVehiclePlateZone(id, plate)
         rotation = boxData.heading,
         debug = boxData.debugPoly,
         inside = function()
-            if QBX.PlayerData.job.onduty then
+            if QBX.PlayerData.job.onduty and QBX.PlayerData.job.type == 'mechanic' then
                 local veh = cache.vehicle
                 if plate.AttachedVehicle then
                     if IsControlJustPressed(0, 38) then
@@ -252,7 +252,7 @@ local function registerVehiclePlateZone(id, plate)
             end
         end,
         onEnter = function()
-            if not QBX.PlayerData.job.onduty then
+            if not QBX.PlayerData.job.onduty or QBX.PlayerData.job.type ~= 'mechanic' then
                 return
             end
 
