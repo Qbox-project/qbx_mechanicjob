@@ -18,7 +18,7 @@
         "veh_status": "Stan pojazdu:",
         "job_blip": "Mechanik samochodowy",
         "stash": "Schowek mechanika",
-        "status": "Status",
+        "status": "Stan",
         "vehicle_title": "Pojazd: %s",
         "vehicle_list": "Lista pojazdów"
     },
