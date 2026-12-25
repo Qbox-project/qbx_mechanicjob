@@ -45,16 +45,26 @@ local function getCheckedStatus(status)
     return checkedStatus
 end
 
-local function isVehicleOwned(plate)
-    local count = MySQL.scalar.await('SELECT count(*) from player_vehicles WHERE plate = ?', {plate})
-    return count > 0
-end
-
 local function getVehicleStatus(plate)
     local result = MySQL.query.await('SELECT status FROM player_vehicles WHERE plate = ?', {plate})
     if result[1] and result[1].status then
         return json.decode(result[1].status)
     end
+end
+
+---@param source number
+---@param plate string
+---@return {plate: string, vehicle: string}? row if the player owns the vehicle, sits in it or left it last
+local function getSavableVehicle(source, plate)
+    local ped = GetPlayerPed(source)
+    local vehicle = GetVehiclePedIsIn(ped, false)
+    if vehicle == 0 then vehicle = GetVehiclePedIsIn(ped, true) end
+
+    local trimmedPlate = qbx.string.trim(plate)
+    local isInVehicle = vehicle ~= 0 and qbx.getVehiclePlate(vehicle) == trimmedPlate
+    local citizenId = exports.qbx_core:GetPlayer(source)?.PlayerData.citizenid
+    -- Older versions of qbx_vehicles stored short plates with the spaces the game adds
+    return MySQL.single.await('SELECT plate, vehicle FROM player_vehicles WHERE plate IN (?, ?) AND (citizenid = ? OR ?) ORDER BY CHAR_LENGTH(plate)', {trimmedPlate, plate, citizenId or '', isInVehicle})
 end
 
 local function isAuthorized(citizenId)
@@ -102,10 +112,16 @@ end)
 
 -- Events
 
-RegisterNetEvent('qb-vehicletuning:server:SaveVehicleProps', function(vehicleProps)
-    if not isVehicleOwned(vehicleProps.plate) then return end
+RegisterNetEvent('qb-vehicletuning:server:SaveVehicleProps', function(vehicleProps) -- Used by vehicle shops and garages made for QBCore
+    if type(vehicleProps) ~= 'table' or not isPlate(vehicleProps.plate) then return end
 
-    MySQL.update.await('UPDATE player_vehicles SET mods = ? WHERE plate = ?', {json.encode(vehicleProps), vehicleProps.plate})
+    local ownedVehicle = getSavableVehicle(source, vehicleProps.plate)
+    if not ownedVehicle then return end
+
+    vehicleProps.model = joaat(ownedVehicle.vehicle)
+    -- Applied before the plate on spawn, so another type would make every spawn of the vehicle fail
+    if type(vehicleProps.extras) ~= 'table' then vehicleProps.extras = nil end
+    MySQL.update.await('UPDATE player_vehicles SET mods = ? WHERE plate = ?', {json.encode(vehicleProps), ownedVehicle.plate})
 end)
 
 RegisterNetEvent('vehiclemod:server:setupVehicleStatus', function(plate, engineHealth, bodyHealth)
