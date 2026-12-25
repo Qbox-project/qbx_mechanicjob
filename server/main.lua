@@ -83,6 +83,15 @@ local function setAttachedVehicle(k, netId)
     TriggerClientEvent('qb-vehicletuning:client:SetAttachedVehicle', -1, netId, k)
 end
 
+---@param netId integer
+local function releaseLifts(netId)
+    for i = 1, #sharedConfig.plates do
+        if sharedConfig.plates[i].AttachedVehicle == netId then
+            setAttachedVehicle(i, false)
+        end
+    end
+end
+
 local function isAuthorized(citizenId)
     for i = 1, #config.authorizedIds do
         if config.authorizedIds[i] == citizenId then
@@ -211,7 +220,9 @@ RegisterNetEvent('qb-vehicletuning:server:SetAttachedVehicle', function(k, isAtt
         SetEntityCoords(vehicle, coords.x, coords.y, coords.z, false, false, false, false)
         SetEntityHeading(vehicle, coords.w)
         FreezeEntityPosition(vehicle, true)
-        setAttachedVehicle(k, NetworkGetNetworkIdFromEntity(vehicle))
+        local netId = NetworkGetNetworkIdFromEntity(vehicle)
+        releaseLifts(netId)
+        setAttachedVehicle(k, netId)
     elseif plate.AttachedVehicle then
         local vehicle = NetworkGetEntityFromNetworkId(plate.AttachedVehicle)
         if DoesEntityExist(vehicle) and #(GetEntityCoords(vehicle) - coords.xyz) < 5.0 then
@@ -232,12 +243,7 @@ RegisterNetEvent('qbx_mechanicjob:server:repairVehicle', function(k, part)
 end)
 
 AddEventHandler('entityRemoved', function(entity)
-    local netId = NetworkGetNetworkIdFromEntity(entity)
-    for i = 1, #sharedConfig.plates do
-        if sharedConfig.plates[i].AttachedVehicle == netId then
-            setAttachedVehicle(i, false)
-        end
-    end
+    releaseLifts(NetworkGetNetworkIdFromEntity(entity))
 end)
 
 -- Commands
