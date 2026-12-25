@@ -482,51 +482,42 @@ local function createBlip()
     EndTextCommandSetBlipName(blip)
 end
 
+local isSetUp = false
+
+local function setUp()
+    if not isSetUp then
+        isSetUp = true
+        createBlip()
+        registerGarageZone()
+        setVehiclePlateZones()
+    end
+
+    registerDutyTarget()
+    registerStashTarget()
+    if QBX.PlayerData.job.onduty and QBX.PlayerData.job.type == 'mechanic' then
+        TriggerServerEvent("QBCore:ToggleDuty")
+    end
+
+    lib.callback('qb-vehicletuning:server:GetAttachedVehicle', false, function(plates)
+        for k, v in pairs(plates) do
+            sharedConfig.plates[k].AttachedVehicle = v.AttachedVehicle
+        end
+    end)
+
+    lib.callback('qb-vehicletuning:server:GetDrivingDistances', false, function(retval)
+        DrivingDistance = retval
+    end)
+end
+
 -- Events
 
 AddEventHandler('onResourceStart', function(resource)
-    if resource ~= GetCurrentResourceName() then return end
+    if resource ~= GetCurrentResourceName() or not LocalPlayer.state.isLoggedIn then return end
 
-    createBlip()
-    registerGarageZone()
-    registerDutyTarget()
-    registerStashTarget()
-    setVehiclePlateZones()
-    if QBX.PlayerData.job.onduty and QBX.PlayerData.job.type == 'mechanic' then
-        TriggerServerEvent("QBCore:ToggleDuty")
-    end
-
-    lib.callback('qb-vehicletuning:server:GetAttachedVehicle', false, function(plates)
-        for k, v in pairs(plates) do
-            sharedConfig.plates[k].AttachedVehicle = v.AttachedVehicle
-        end
-    end)
-
-    lib.callback('qb-vehicletuning:server:GetDrivingDistances', false, function(retval)
-        DrivingDistance = retval
-    end)
+    setUp()
 end)
 
-AddEventHandler('QBCore:Client:OnPlayerLoaded', function()
-    createBlip()
-    registerGarageZone()
-    registerDutyTarget()
-    registerStashTarget()
-    setVehiclePlateZones()
-    if QBX.PlayerData.job.onduty and QBX.PlayerData.job.type == 'mechanic' then
-        TriggerServerEvent("QBCore:ToggleDuty")
-    end
-
-    lib.callback('qb-vehicletuning:server:GetAttachedVehicle', false, function(plates)
-        for k, v in pairs(plates) do
-            sharedConfig.plates[k].AttachedVehicle = v.AttachedVehicle
-        end
-    end)
-
-    lib.callback('qb-vehicletuning:server:GetDrivingDistances', false, function(retval)
-        DrivingDistance = retval
-    end)
-end)
+AddEventHandler('QBCore:Client:OnPlayerLoaded', setUp)
 
 local function updateJobActions()
     deleteTarget(dutyTargetBoxId)
