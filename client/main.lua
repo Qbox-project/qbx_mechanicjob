@@ -246,7 +246,7 @@ local function registerVehiclePlateZone(id, plate)
                     Wait(500)
                     DoScreenFadeIn(150)
                     TriggerServerEvent('qb-vehicletuning:server:SetAttachedVehicle', id, veh)
-                    destroyVehiclePlateZone(plate)
+                    destroyVehiclePlateZone(id)
                     registerVehiclePlateZone(id, plate)
                 end
             end
