@@ -1,4 +1,5 @@
 local config = require 'config.server'
+local clientConfig = require 'config.client'
 local sharedConfig = require 'config.shared'
 local vehicleStatus = {}
 local vehicleDrivingDistance = {}
@@ -90,13 +91,20 @@ lib.callback.register('qb-vehicletuning:server:GetAttachedVehicle', function()
     return sharedConfig.plates
 end)
 
-lib.callback.register('qbx_mechanicjob:server:spawnVehicle', function(source, vehicleName, vehicleCoords)
-	local netId = qbx.spawnVehicle({
-        model = joaat(vehicleName),
-        spawnSource = vehicleCoords,
-        warp = GetPlayerPed(source)
+lib.callback.register('qbx_mechanicjob:server:spawnVehicle', function(source, vehicleName)
+    local job = exports.qbx_core:GetPlayer(source)?.PlayerData.job
+    if job?.type ~= 'mechanic' or not job.onduty or not clientConfig.vehicles[vehicleName] then return end
+
+    local ped = GetPlayerPed(source)
+    local coords = sharedConfig.locations.vehicle
+    if #(GetEntityCoords(ped) - coords.xyz) > 20.0 then return end
+
+    local netId = qbx.spawnVehicle({
+        model = vehicleName,
+        spawnSource = coords,
+        warp = ped
     })
-	return netId
+    return netId
 end)
 
 lib.callback.register('qbx_mechanicjob:server:checkForItems', function(source, part)
