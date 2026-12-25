@@ -15,6 +15,36 @@ exports.ox_inventory:RegisterStash(stash.id, stash.label, stash.slots, stash.wei
 
 -- Functions
 
+---@param plate any
+---@return boolean
+local function isPlate(plate)
+    return type(plate) == 'string' and #plate <= 15
+end
+
+---@param value any
+---@return boolean
+local function isFiniteNumber(value)
+    return type(value) == 'number' and value == value and value ~= math.huge and value ~= -math.huge
+end
+
+---@param part any
+---@param level any
+---@return boolean
+local function isPartLevel(part, level)
+    return sharedConfig.maxStatusValues[part] ~= nil and isFiniteNumber(level)
+end
+
+---Keeps the known parts and uses the maximum for every value that is not a number.
+---@param status table
+---@return table<string, number>
+local function getCheckedStatus(status)
+    local checkedStatus = {}
+    for part, maxLevel in pairs(sharedConfig.maxStatusValues) do
+        checkedStatus[part] = isPartLevel(part, status[part]) and status[part] or maxLevel
+    end
+    return checkedStatus
+end
+
 local function isVehicleOwned(plate)
     local count = MySQL.scalar.await('SELECT count(*) from player_vehicles WHERE plate = ?', {plate})
     return count > 0
@@ -79,25 +109,16 @@ RegisterNetEvent('qb-vehicletuning:server:SaveVehicleProps', function(vehiclePro
 end)
 
 RegisterNetEvent('vehiclemod:server:setupVehicleStatus', function(plate, engineHealth, bodyHealth)
-    engineHealth = engineHealth or 1000.0
-    bodyHealth = bodyHealth or 1000.0
+    if not isPlate(plate) then return end
 
-    local statusInfo = vehicleStatus[plate] or getVehicleStatus(plate) or
-        {
-            engine = engineHealth,
-            body = bodyHealth,
-            radiator = sharedConfig.maxStatusValues.radiator,
-            axle = sharedConfig.maxStatusValues.axle,
-            brakes = sharedConfig.maxStatusValues.brakes,
-            clutch = sharedConfig.maxStatusValues.clutch,
-            fuel = sharedConfig.maxStatusValues.fuel
-        }
-
+    local statusInfo = vehicleStatus[plate] or getCheckedStatus(getVehicleStatus(plate) or {engine = engineHealth, body = bodyHealth})
     vehicleStatus[plate] = statusInfo
     TriggerClientEvent("vehiclemod:client:setVehicleStatus", -1, plate, statusInfo)
 end)
 
 RegisterNetEvent('qb-vehicletuning:server:UpdateDrivingDistance', function(amount, plate)
+    if not isPlate(plate) or not isFiniteNumber(amount) then return end
+
     vehicleDrivingDistance[plate] = amount
     TriggerClientEvent('qb-vehicletuning:client:UpdateDrivingDistance', -1, vehicleDrivingDistance[plate], plate)
     local result = MySQL.query.await('SELECT plate FROM player_vehicles WHERE plate = ?', {plate})
@@ -106,13 +127,15 @@ RegisterNetEvent('qb-vehicletuning:server:UpdateDrivingDistance', function(amoun
     MySQL.update.await('UPDATE player_vehicles SET drivingdistance = ? WHERE plate = ?', {amount, plate})
 end)
 
-RegisterNetEvent('qb-vehicletuning:server:LoadStatus', function(veh, plate) -- Used in old qb-garages
-    vehicleStatus[plate] = veh
-    TriggerClientEvent("vehiclemod:client:setVehicleStatus", -1, plate, veh)
+RegisterNetEvent('qb-vehicletuning:server:LoadStatus', function(status, plate) -- Used in old qb-garages
+    if not isPlate(plate) or type(status) ~= 'table' then return end
+
+    vehicleStatus[plate] = getCheckedStatus(status)
+    TriggerClientEvent("vehiclemod:client:setVehicleStatus", -1, plate, vehicleStatus[plate])
 end)
 
 RegisterNetEvent('vehiclemod:server:updatePart', function(plate, part, level)
-    if not vehicleStatus[plate] then return end
+    if not vehicleStatus[plate] or not isPartLevel(part, level) then return end
 
     local maxLevel = (part == "engine" or part == "body") and 1000 or 100
     vehicleStatus[plate][part] = level < 0 and 0 or level > maxLevel and maxLevel or level
@@ -120,7 +143,7 @@ RegisterNetEvent('vehiclemod:server:updatePart', function(plate, part, level)
 end)
 
 RegisterNetEvent('qb-vehicletuning:server:SetPartLevel', function(plate, part, level)
-    if not vehicleStatus[plate] then return end
+    if not vehicleStatus[plate] or not isPartLevel(part, level) then return end
 
     vehicleStatus[plate][part] = level
     TriggerClientEvent("vehiclemod:client:setVehicleStatus", -1, plate, vehicleStatus[plate])
@@ -143,7 +166,7 @@ RegisterNetEvent('vehiclemod:server:saveStatus', function(plate) -- Used in old 
 end)
 
 RegisterNetEvent('qb-vehicletuning:server:SetAttachedVehicle', function(k, veh)
-    if not sharedConfig.plates[k] then return end
+    if not sharedConfig.plates[k] or (veh and type(veh) ~= 'number') then return end
 
     sharedConfig.plates[k].AttachedVehicle = veh
     TriggerClientEvent('qb-vehicletuning:client:SetAttachedVehicle', -1, veh, k)
