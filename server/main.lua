@@ -130,14 +130,13 @@ lib.callback.register('qbx_mechanicjob:server:spawnVehicle', function(source, ve
 end)
 
 lib.callback.register('qbx_mechanicjob:server:checkForItems', function(source, part)
-    local itemName = sharedConfig.repairCostAmount[part].item
-    local amountRequired = sharedConfig.repairCostAmount[part].costs
-    local amount = exports.ox_inventory:Search(source, 'count', itemName)
-    local hasEnough = amount >= amountRequired
-    if hasEnough then
-        exports.ox_inventory:RemoveItem(source, itemName, amountRequired)
-    end
-    return hasEnough
+    local cost = sharedConfig.repairCostAmount[part]
+    return cost ~= nil and exports.ox_inventory:Search(source, 'count', cost.item) >= cost.costs
+end)
+
+lib.callback.register('qbx_mechanicjob:server:takeItems', function(source, part)
+    local cost = sharedConfig.repairCostAmount[part]
+    return cost ~= nil and exports.ox_inventory:RemoveItem(source, cost.item, cost.costs)
 end)
 
 -- Events
